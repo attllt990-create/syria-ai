@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Syria AI 🇸🇾</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c0b13;color:#fff;font-family:Arial,sans-serif;min-height:100vh}
+:root{--purple:#8057ef;--panel:#181622;--muted:#aaa4ba}
+.page{display:none;min-height:100vh;padding:24px}
+.page.active{display:flex}
+.center{align-items:center;justify-content:center}
+.card{width:100%;max-width:430px;background:var(--panel);border:1px solid #292538;border-radius:22px;padding:26px}
+.logo{text-align:center;font-size:32px;font-weight:bold;color:#a78bfa}
+.subtitle{text-align:center;color:var(--muted);margin:12px 0 24px}
+input,button{width:100%;padding:15px;margin:9px 0;border-radius:12px;font-size:16px}
+input{background:#0e0d16;border:1px solid #343044;color:white}
+button{border:none;background:var(--purple);color:white;font-weight:bold;cursor:pointer}
+button.secondary{background:#252333;border:1px solid #383448}
+button.google{background:#fff;color:#222}
+.small{text-align:center;color:var(--muted);font-size:14px;margin-top:16px;line-height:1.8}
+.link{color:#b39aff;cursor:pointer}
+.chat{flex-direction:column;padding:0}
+header{padding:18px;border-bottom:1px solid #292538}
+header .logo{font-size:23px}
+.messages{flex:1;padding:20px;overflow:auto}
+.msg{padding:14px 16px;border-radius:16px;margin:12px 0;max-width:90%;line-height:1.7;white-space:pre-wrap}
+.bot{background:#201c30;margin-left:auto}
+.user{background:#6845c7;margin-right:auto}
+.composer{display:flex;gap:8px;padding:12px}
+.composer input{margin:0}
+.composer button{width:75px;margin:0}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<section id="login" class="page active center">
+<div class="card">
+<div class="logo">Syria AI 🇸🇾</div><div class="subtitle">مساعدك الذكي باللغة العربية</div>
+<button class="google" onclick="googleLogin()">متابعة باستخدام Google</button>
+<hr style="border-color:#292538;margin:22px 0">
+<input id="loginEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
+<input id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+<button onclick="login()">تسجيل الدخول بالبريد</button>
+<p class="small"><span class="link" onclick="resetPassword()">نسيت كلمة المرور؟</span></p>
+<p class="small">تسجيل الدخول بالهاتف؟ <span class="link" onclick="show('phone')">إرسال رمز SMS</span></p>
+<p class="small">ليس لديك حساب؟ <span class="link" onclick="show('signup')">إنشاء حساب جديد</span></p>
+</div></section>
+<section id="signup" class="page center"><div class="card">
+<div class="logo">إنشاء حساب</div><div class="subtitle">انضم إلى Syria AI</div>
+<button class="google" onclick="googleLogin()">متابعة باستخدام Google</button>
+<input id="newEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
+<input id="newPass" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="new-password">
+<input id="confirmPass" type="password" placeholder="تأكيد كلمة المرور" autocomplete="new-password">
+<button onclick="signup()">إنشاء حساب بالبريد</button>
+<p class="small">أو <span class="link" onclick="show('phone')">إنشاء/دخول عبر رقم الهاتف</span></p>
+<p class="small"><span class="link" onclick="show('login')">العودة لتسجيل الدخول</span></p>
+</div></section>
+<section id="phone" class="page center"><div class="card">
+<div class="logo">التحقق من الهاتف 📱</div><div class="subtitle">أدخل رقمك مع رمز الدولة لإرسال رمز SMS</div>
+<input id="phoneNumber" type="tel" placeholder="مثال: +9639xxxxxxxx" autocomplete="tel">
+<div id="recaptcha-container"></div>
+<button id="sendCodeBtn" onclick="sendPhoneCode()">إرسال رمز التحقق</button>
+<input id="smsCode" class="hidden" inputmode="numeric" autocomplete="one-time-code" placeholder="رمز SMS">
+<button id="verifyCodeBtn" class="hidden" onclick="verifyPhoneCode()">تأكيد الرمز والدخول</button>
+<p class="small">الدخول بالهاتف يتم برمز SMS. Firebase لا يدعم كلمة مرور مستقلة للهاتف مباشرةً.</p>
+<p class="small"><span class="link" onclick="show('login')">العودة</span></p>
+</div></section>
+<section id="verify" class="page center"><div class="card">
+<div class="logo">تأكيد البريد ✉️</div><div class="subtitle">أرسلنا إليك رابط تأكيد على بريدك الإلكتروني.</div>
+<p class="small">افتح بريدك واضغط على رابط التأكيد، ثم ارجع وسجّل الدخول.</p>
+<button onclick="resendVerification()">إعادة إرسال رابط التأكيد</button>
+<button class="secondary" onclick="checkVerification()">تم تأكيد البريد، متابعة</button>
+<button class="secondary" onclick="logout()">تسجيل الخروج</button>
+</div></section>
+<section id="chat" class="page chat"><header><div class="logo">Syria AI 🇸🇾</div><button class="secondary" onclick="logout()">تسجيل الخروج</button></header>
+<div id="messages" class="messages"><div class="msg bot">أهلاً فيك بـ Syria AI! 👋
+أنا مساعدك الذكي. شو حابب تسأل؟</div></div>
+<div class="composer"><input id="question" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter')send()"><button onclick="send()">إرسال</button></div>
+</section>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+const firebaseConfig = {
+ apiKey: "AIzaSyBX5m9evvSWn9AHVYOUyIIGusyl5ykowmU",
+ authDomain: "syria-ai-b9be2.firebaseapp.com",
+ projectId: "syria-ai-b9be2",
+ storageBucket: "syria-ai-b9be2.firebasestorage.app",
+ messagingSenderId: "235342497990",
+ appId: "1:235342497990:web:f95f129f8d2735cb2defc7"
+};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth();
+let phoneConfirmation=null, recaptcha=null;
+function show(id){
+ if(id==='chat'){
+  const u=auth.currentUser;
+  if(!u || (!u.emailVerified && !u.providerData.some(p=>p.providerId==='google.com') && !u.phoneNumber)){
+   alert('سجّل الدخول أولاً وأكّد حسابك.');return;
+  }
+ }
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+}
+async function signup(){
+ const email=document.getElementById('newEmail').value.trim(), pass=document.getElementById('newPass').value, confirm=document.getElementById('confirmPass').value;
+ if(!email||!pass||!confirm){alert('أكمل البريد وكلمة المرور وتأكيدها');return}
+ if(pass.length<6){alert('كلمة المرور يجب أن تكون 6 أحرف على الأقل');return}
+ if(pass!==confirm){alert('كلمتا المرور غير متطابقتين');return}
+ try{const r=await auth.createUserWithEmailAndPassword(email,pass);await r.user.sendEmailVerification();show('verify');alert('تم إنشاء الحساب. افحص بريدك لتأكيده.')}
+ catch(e){alert('حدث خطأ: '+friendly(e))}
+}
+async function login(){
+ const email=document.getElementById('loginEmail').value.trim(),pass=document.getElementById('loginPass').value;
+ if(!email||!pass){alert('اكتب الإيميل وكلمة المرور');return}
+ try{const r=await auth.signInWithEmailAndPassword(email,pass);await r.user.reload();if(!r.user.emailVerified){show('verify');alert('يجب تأكيد بريدك الإلكتروني أولاً.');return}show('chat')}
+ catch(e){alert('تعذّر تسجيل الدخول: '+friendly(e))}
+}
+async function googleLogin(){
+ try{const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});await auth.signInWithPopup(provider);show('chat')}
+ catch(e){alert('تعذّر تسجيل Google: '+friendly(e)+'\\nجرّب فتح الموقع في Chrome مباشرةً، وتأكد أن النطاق مضاف ضمن Firebase Authorized domains.')}
+}
+function resetPassword(){
+ const email=document.getElementById('loginEmail').value.trim();if(!email){alert('اكتب بريدك الإلكتروني أولاً');return}
+ auth.sendPasswordResetEmail(email).then(()=>alert('أرسلنا رابط استعادة كلمة المرور إلى بريدك.')).catch(e=>alert(friendly(e)))
+}
+function initRecaptcha(){
+ if(recaptcha){try{recaptcha.clear()}catch(e){}}
+ recaptcha=new firebase.auth.RecaptchaVerifier('recaptcha-container',{size:'normal',callback:()=>{},'expired-callback':()=>alert('انتهت صلاحية التحقق، أعد المحاولة.')});
+ return recaptcha.render();
+}
+async function sendPhoneCode(){
+ const phone=document.getElementById('phoneNumber').value.trim();
+ if(!phone.startsWith('+')||phone.length<8){alert('أدخل رقم الهاتف مع رمز الدولة، مثل +963...');return}
+ try{
+  await initRecaptcha();
+  phoneConfirmation=await auth.signInWithPhoneNumber(phone,recaptcha);
+  document.getElementById('smsCode').classList.remove('hidden');
+  document.getElementById('verifyCodeBtn').classList.remove('hidden');
+  alert('تم إرسال رمز SMS. أدخل الرمز الذي وصلك.');
+ }catch(e){alert('تعذّر إرسال SMS: '+friendly(e)+'\\nتأكد من إعدادات Phone في Firebase، والنطاق المصرّح، ومن ظهور reCAPTCHA.')}
+}
+async function verifyPhoneCode(){
+ const code=document.getElementById('smsCode').value.trim();
+ if(!phoneConfirmation||!code){alert('أدخل رمز SMS');return}
+ try{await phoneConfirmation.confirm(code);show('chat')}
+ catch(e){alert('رمز غير صحيح أو انتهت صلاحيته: '+friendly(e))}
+}
+async function resendVerification(){try{if(!auth.currentUser){alert('سجّل الدخول أولاً');return}await auth.currentUser.sendEmailVerification();alert('تم إرسال رابط التأكيد من جديد.')}catch(e){alert(friendly(e))}}
+async function checkVerification(){try{const u=auth.currentUser;if(!u){alert('سجّل الدخول بالبريد أولاً');return}await u.reload();if(u.emailVerified)show('chat');else alert('لم يتم تأكيد البريد بعد.')}catch(e){alert(friendly(e))}}
+async function logout(){try{await auth.signOut();show('login')}catch(e){alert(friendly(e))}}
+auth.onAuthStateChanged(u=>{if(!u)show('login');else if(u.emailVerified||u.providerData.some(p=>p.providerId==='google.com')||u.phoneNumber)show('chat');else show('verify')});
+function friendly(e){return e?.message||e?.code||'خطأ غير معروف'}
+function send(){
+ const input=document.getElementById('question'),text=input.value.trim();if(!text)return;
+ const box=document.getElementById('messages'),userMsg=document.createElement('div');userMsg.className='msg user';userMsg.textContent=text;box.appendChild(userMsg);input.value='';
+ const reply=document.createElement('div');reply.className='msg bot';reply.textContent='تم استلام رسالتك. ربط نموذج الذكاء الاصطناعي الحقيقي هو الخطوة القادمة.';box.appendChild(reply);box.scrollTop=box.scrollHeight;
+}
+</script>
+</body></html>
